@@ -1,0 +1,78 @@
+name: deploy
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_call:
+    inputs:
+      environment:
+        description: "GitHub environment to deploy to (dev or prod)"
+        type: string
+        required: true
+      image-tag:
+        description: "Tag of the image in ghcr.io to deploy"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-image:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.image.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Name and tag the image
+        id: image
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/praktikum-llm-${GITHUB_ACTOR,,}"
+          {
+            echo "name=$name"
+            echo "tag=$GITHUB_REF_NAME"
+            echo "ref=$name:$GITHUB_REF_NAME"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.ref }}
+          cache-from: type=registry,ref=${{ steps.image.outputs.ref }}
+          cache-to: type=inline
+
+  deploy:
+    needs: build-image
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment || 'dev' }}
+    steps:
+      - name: Deploy (placeholder, week 7 replaces it)
+        env:
+          ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+          IMAGE_TAG: ${{ inputs.image-tag || needs.build-image.outputs.tag }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/praktikum-llm-${GITHUB_ACTOR,,}:$IMAGE_TAG"
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::Variable DEPLOY_HOST is not set in the environment '$ENVIRONMENT'"
+            exit 1
+          fi
+          echo "Would deploy $image to $DEPLOY_HOST (environment $ENVIRONMENT)"
+          echo "### Deploy to \`$ENVIRONMENT\`: \`$image\` -> \`$DEPLOY_HOST\` (placeholder)" >> "$GITHUB_STEP_SUMMARY"
