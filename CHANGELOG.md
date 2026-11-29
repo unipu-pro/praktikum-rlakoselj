@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/unipu-pro/praktikum-rlakoselj/compare/v1.2.0...v1.3.0) (2026-11-29)
+
+
+### Continuous Integration
+
+* add release workflow ([21736ea](https://github.com/unipu-pro/praktikum-rlakoselj/commit/21736ea34a3f7ea708b75b08f7384448276943d1))
+
 ## [1.2.0](https://github.com/unipu-pro/praktikum-rlakoselj/compare/v1.1.0...v1.2.0) (2026-11-09)
 
 
